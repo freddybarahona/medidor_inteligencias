@@ -14,7 +14,24 @@ object ApiClient {
     //Convierte objetiso Kotlin en texto JSON ignora campos extra del backend
     private val json = Json { ignoreUnknownKeys = true }
     //capa de red: el log solo se activa en debug (BuildConfig.LOG_HTTP)
-    private val okHttp = OkHttpClient.Builder().apply{
+    private val okHttp = OkHttpClient.Builder()
+        // El mock de Postman no hace matching si el Content-Type lleva charset.
+        // esto se hace porque el apk esta mandando
+        // application/json;charset=utf-8 en vez de solamente
+        // application/json y esto crea una respuesta
+        // no deseada
+        // OkHttp lo añade solo en los bodies String. Lo quitamos aquí.
+        .addNetworkInterceptor { chain -> val request= chain.request()
+            if (request.header("Content-Type")?.startsWith("application/json") == true){
+                chain.proceed(
+                    request.newBuilder().header("Content-Type", "application/json")
+                        .build()
+                )
+            }else{
+                chain.proceed(request)
+            }
+        }
+        .apply{
         if (BuildConfig.LOG_HTTP) {
             addInterceptor(HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BODY
@@ -22,7 +39,7 @@ object ApiClient {
         }
     }.build()
 
-    //aqui entra tu environment: deug = mock, release = api real
+    //aqui entra tu environment: debug = mock, release = api real
     private val retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.API_URL)
         .client(okHttp)

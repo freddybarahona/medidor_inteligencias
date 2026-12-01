@@ -1,9 +1,13 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
+//aqui la variale sin fallback
+val dev_url: String= "https://8ce73f45-09dc-484b-bfa7-c0b52520f295.mock.pstmn.io"
+val rel_url: String= "https://api.medidor.com/"
 android {
     namespace = "com.example.medidor_inteligencias"
     compileSdk {
@@ -23,12 +27,12 @@ android {
     buildTypes {
         debug {//environment.ts
             // tu PC vista desde el emulador
-            buildConfigField("String", "API_URL", "\"https://8ce73f45-09dc-484b-bfa7-c0b52520f295.mock.pstmn.io/\"")
+            buildConfigField("String", "API_URL", "\"$dev_url\"")
             //flag para activar o desactivar el log de http
             buildConfigField("boolean", "LOG_HTTP", "true")
         }
         release {//environment.prod.ts
-            buildConfigField("String", "API_URL", "\"https://api.medidor.com/\"")
+            buildConfigField("String", "API_URL", "\"$rel_url\"")
             buildConfigField("boolean", "LOG_HTTP", "false")
         }
     }
