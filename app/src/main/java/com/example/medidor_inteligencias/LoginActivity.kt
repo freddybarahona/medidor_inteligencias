@@ -36,15 +36,35 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.medidor_inteligencias.ui.login.LoginViewModel
 import com.example.medidor_inteligencias.ui.theme.Medidor_inteligenciasTheme
+import android.content.Intent
+import androidx.compose.runtime.LaunchedEffect
+import com.example.medidor_inteligencias.data.local.TutorialPrefs
+
+//lo que ve el usuario
 class LoginActivity : ComponentActivity(){
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Medidor_inteligenciasTheme{
-                Scaffold(modifier = Modifier.fillMaxSize()) {
-                    innerPadding ->
-                        LoginForm(modifier = Modifier.padding(innerPadding))
+            Medidor_inteligenciasTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    LoginForm(
+                        modifier = Modifier.padding(innerPadding),
+                        onLoginSuccess = { email ->
+                            val prefs = TutorialPrefs(applicationContext)
+                            val destino = if (prefs.yaVisto(email)) {
+                                MedidoresActivity::class.java
+                            } else {
+                                TutorialActivity::class.java
+                            }
+
+                            startActivity(
+                                Intent(this@LoginActivity, destino)
+                                    .putExtra("email", email)
+                            )
+                            finish()
+                        }
+                    )
                 }
             }
         }
@@ -52,9 +72,14 @@ class LoginActivity : ComponentActivity(){
 }
 
 @Composable
-fun LoginForm(modifier: Modifier = Modifier){
+fun LoginForm(modifier: Modifier = Modifier, onLoginSuccess: (String) -> Unit){
     val vm: LoginViewModel= viewModel()
 
+    LaunchedEffect(vm.loginExitoso) {
+        val email = vm.loginExitoso ?: return@LaunchedEffect
+        vm.consumirLogin()
+        onLoginSuccess(email)
+    }
     // Estado del input (sobrevive a la rotación)
     //el by necesita el get y el set para funcionar
     var correo by rememberSaveable { mutableStateOf("") } //recuerda si giras la pantalla el estado no se pierde

@@ -10,24 +10,40 @@ import com.example.medidor_inteligencias.data.repository.AuthRepository
 import com.example.medidor_inteligencias.data.repository.LoginResult
 import kotlinx.coroutines.launch
 
-class LoginViewModel (private val repo: AuthRepository = ServiceLocator.authRepository) : ViewModel() {
+//memoria de la pantalla LoginActivity
+
+class LoginViewModel(
+    private val repo: AuthRepository = ServiceLocator.authRepository
+) : ViewModel() {
+
     var cargando by mutableStateOf(false)
         private set
+
     var mensaje by mutableStateOf<String?>(null)
         private set
 
-    fun entrar(email: String, password: String){
+    // correo del login exitoso; null = nada que navegar
+    var loginExitoso by mutableStateOf<String?>(null)
+        private set
+
+    fun entrar(email: String, password: String) {
         viewModelScope.launch {
             cargando = true
             mensaje = null
 
-            mensaje = when (repo.login(email, password)){
-                is LoginResult.Ok -> "Login Correcto"
-                LoginResult.BadCredentials -> "Credenciales Invalidas"
-                LoginResult.Error -> "No se pudo conectar"
+            val emailLimpio = email.trim()
+
+            when (repo.login(emailLimpio, password)) {
+                is LoginResult.Ok -> loginExitoso = emailLimpio
+                LoginResult.BadCredentials -> mensaje = "Credenciales inválidas"
+                LoginResult.Error -> mensaje = "No se pudo conectar"
             }
 
             cargando = false
         }
+    }
+
+    fun consumirLogin() {
+        loginExitoso = null
     }
 }
